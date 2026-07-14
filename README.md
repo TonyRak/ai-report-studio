@@ -147,7 +147,7 @@ ai-report-studio/
 │   ├── incident_report.txt
 │   └── weekly_digest.txt
 ├── tests/               # pytest test suite (all offline)
-├── uploads/             # Runtime upload scratch space (gitignored)
+├── uploads/             # Gitignored scratch dir (kept for layout; runtime state is in-memory)
 ├── requirements.txt     # Python dependencies
 ├── .env.example         # Template for your local .env
 └── .gitignore
