@@ -186,13 +186,13 @@ def generate_report(payload: dict):
             continue
         content = content.replace(f"{{{key}}}", value)
 
-    # Replace any remaining {placeholder} leftovers with N/A to avoid raw braces.
-    content = re.sub(r"\{[^}]*\}", "N/A", content)
-
     # Log any placeholders that were never resolved so missing keys surface.
     unresolved = re.findall(r"\{[^}]*\}", content)
     if unresolved:
         print(f"Warning: unresolved placeholders in report: {unresolved}")
+
+    # Replace any remaining {placeholder} leftovers with N/A to avoid raw braces.
+    content = re.sub(r"\{[^}]*\}", "N/A", content)
 
     report_id = str(uuid.uuid4())
     reports_store[report_id] = {
