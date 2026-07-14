@@ -1,6 +1,8 @@
 import csv
+import glob
 import io
 import json
+import os
 import uuid
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -90,3 +92,19 @@ def get_dataset(file_id: str):
         "columns": dataset["columns"],
         "rows": dataset["rows"],
     }
+
+
+@app.get("/templates")
+def get_templates():
+    templates_dir = os.path.join(os.path.dirname(__file__), "templates")
+    if not os.path.isdir(templates_dir):
+        return {"templates": []}
+
+    results = []
+    for path in glob.glob(os.path.join(templates_dir, "*.txt")):
+        name = os.path.splitext(os.path.basename(path))[0]
+        with open(path, "r", encoding="utf-8") as fh:
+            results.append({"name": name, "content": fh.read()})
+
+    results.sort(key=lambda t: t["name"])
+    return {"templates": results}

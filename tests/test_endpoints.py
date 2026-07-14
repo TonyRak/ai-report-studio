@@ -127,3 +127,27 @@ def test_get_nonexistent_dataset():
     response = client.get("/datasets/nonexistent-id")
     assert response.status_code == 404
     assert response.json() == {"detail": "Dataset not found"}
+
+
+def test_get_templates():
+    response = client.get("/templates")
+    assert response.status_code == 200
+    data = response.json()
+    assert "templates" in data
+    assert isinstance(data["templates"], list)
+    names = [t["name"] for t in data["templates"]]
+    assert "weekly_digest" in names
+    assert "executive_summary" in names
+    assert "incident_report" in names
+
+
+def test_get_specific_template_content():
+    response = client.get("/templates")
+    assert response.status_code == 200
+    data = response.json()
+    weekly = next(
+        (t for t in data["templates"] if t["name"] == "weekly_digest"), None
+    )
+    assert weekly is not None
+    assert "Weekly Digest Report" in weekly["content"]
+    assert "{total_records}" in weekly["content"]
