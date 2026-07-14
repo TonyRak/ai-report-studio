@@ -1,4 +1,4 @@
-from stats import compute_basic_stats, compute_summary_stats
+from stats import _to_float, compute_basic_stats, compute_summary_stats
 
 
 def test_compute_basic_stats():
@@ -50,3 +50,17 @@ def test_string_values_from_csv():
     assert result["count"] == 2
     assert result["sum"] == 300
     assert result["mean"] == 150.0
+
+
+def test_summary_stats_union_of_columns():
+    data = [{"a": 1}, {"b": 2}]
+    result = compute_summary_stats(data)
+    assert "a" in result
+    assert "b" in result
+
+
+def test_to_float_rejects_nan_inf():
+    assert _to_float("nan") is None
+    assert _to_float("inf") is None
+    assert _to_float(float("nan")) is None
+    assert _to_float(float("inf")) is None

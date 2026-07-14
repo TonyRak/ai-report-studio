@@ -5,6 +5,7 @@ store native types (e.g. 100). All numeric coercion is done defensively so
 these functions work for both sources.
 """
 
+import math
 from typing import Any, Dict, List
 
 
@@ -13,9 +14,12 @@ def _to_float(value: Any):
     if value is None or isinstance(value, bool):
         return None
     try:
-        return float(value)
+        val = float(value)
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(val):
+        return None
+    return val
 
 
 def compute_basic_stats(data: List[Dict], column_name: str) -> Dict[str, Any]:
@@ -45,15 +49,21 @@ def compute_basic_stats(data: List[Dict], column_name: str) -> Dict[str, Any]:
 
 
 def compute_summary_stats(data: List[Dict]) -> Dict[str, Dict]:
-    """Compute basic stats for every numeric column present in the first row.
+    """Compute basic stats for every numeric column present in the data.
 
-    Non-numeric columns are skipped. Empty data returns an empty dict.
+    All columns across all rows are considered (the union of keys), so numeric
+    columns that appear only in later rows are still included. Non-numeric
+    columns are skipped. Empty data returns an empty dict.
     """
     if not data:
         return {}
 
+    columns = set()
+    for row in data:
+        columns.update(row.keys())
+
     summary: Dict[str, Dict] = {}
-    for column in data[0].keys():
+    for column in columns:
         stats = compute_basic_stats(data, column)
         if stats["count"] > 0:
             summary[column] = stats
