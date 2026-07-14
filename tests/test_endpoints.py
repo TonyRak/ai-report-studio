@@ -1,3 +1,5 @@
+import unittest.mock as mock
+
 from fastapi.testclient import TestClient
 
 from main import app, reports_store
@@ -378,3 +380,24 @@ def test_reports_store_populated():
     report_id = data["id"]
     assert report_id in reports_store
     assert reports_store[report_id]["content"] == data["content"]
+
+
+def test_generate_report_uses_ai_when_available():
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    ds = client.post("/datasets", files={"file": ("data.csv", csv_content, "text/csv")}).json()["id"]
+    with mock.patch("main.ai_generate_report", return_value="AI WROTE THIS REPORT"):
+        resp = client.post("/reports", json={"dataset_id": ds, "template_name": "weekly_digest"})
+    assert resp.status_code == 200
+    assert resp.json()["content"] == "AI WROTE THIS REPORT"
+
+
+def test_generate_report_falls_back_when_ai_fails():
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    ds = client.post("/datasets", files={"file": ("data.csv", csv_content, "text/csv")}).json()["id"]
+    with mock.patch("main.ai_generate_report", side_effect=Exception("boom")):
+        resp = client.post("/reports", json={"dataset_id": ds, "template_name": "weekly_digest"})
+    assert resp.status_code == 200
+    content = resp.json()["content"]
+    # Falls back to the templated report containing the stats.
+    assert "Weekly Digest Report" in content
+    assert "100" in content

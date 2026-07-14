@@ -12,6 +12,7 @@ import uuid
 from fastapi import FastAPI, File, HTTPException, Response, UploadFile
 
 from stats import compute_summary_stats
+from ai import generate_report as ai_generate_report
 
 app = FastAPI(title="AI Report Studio")
 
@@ -194,6 +195,39 @@ def generate_report(payload: dict):
 
     # Replace any remaining {placeholder} leftovers with N/A to avoid raw braces.
     content = re.sub(r"\{[^}]*\}", "N/A", content)
+
+    # Ask the language model to write the prose, using ONLY the already-computed
+    # statistics as facts. Python owns the numbers; the model owns the language.
+    # On any failure we keep the templated `content` as a graceful fallback.
+    try:
+        facts_lines = [
+            f"Dataset filename: {dataset['filename']}",
+            f"Total records: {len(rows)}",
+        ]
+        for col, col_stats in stats.items():
+            facts_lines.append(
+                f"Column '{col}': sum={col_stats['sum']}, "
+                f"avg={round(col_stats['mean'], 2)}, "
+                f"min={col_stats['min']}, max={col_stats['max']}"
+            )
+        facts = "\n".join(facts_lines)
+
+        ai_prompt = (
+            f"Write a professional report in Markdown in the STYLE of the "
+            f"'{template_name}' template.\n\n"
+            f"Use ONLY the following dataset facts. Never invent, recompute, or "
+            f"estimate any numbers — repeat the provided figures verbatim and "
+            f"write the prose around them.\n\n"
+            f"DATASET FACTS:\n{facts}\n"
+        )
+
+        ai_text = ai_generate_report(ai_prompt)
+        if ai_text and ai_text.strip():
+            content = ai_text
+        else:
+            print("AI returned empty content; falling back to templated report")
+    except Exception as exc:
+        print(f"AI report generation failed; using templated fallback: {exc}")
 
     report_id = str(uuid.uuid4())
     reports_store[report_id] = {
