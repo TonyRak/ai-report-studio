@@ -401,3 +401,14 @@ def test_generate_report_falls_back_when_ai_fails():
     # Falls back to the templated report containing the stats.
     assert "Weekly Digest Report" in content
     assert "100" in content
+
+
+def test_serve_index():
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "AI Report Studio" in resp.text
+
+
+def test_serve_static_assets():
+    assert client.get("/app.js").status_code == 200
+    assert client.get("/style.css").status_code == 200

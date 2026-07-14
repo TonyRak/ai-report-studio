@@ -10,11 +10,14 @@ from datetime import date
 import uuid
 
 from fastapi import FastAPI, File, HTTPException, Response, UploadFile
+from fastapi.responses import FileResponse
 
 from stats import compute_summary_stats
 from ai import generate_report as ai_generate_report
 
 app = FastAPI(title="AI Report Studio")
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 datasets = {}
 reports_store = {}
@@ -286,3 +289,18 @@ def export_report(report_id: str, format: str = "md"):
         media_type="text/html",
         headers={"Content-Disposition": disposition},
     )
+
+
+@app.get("/")
+def serve_index():
+    return FileResponse(os.path.join(BASE_DIR, "index.html"))
+
+
+@app.get("/style.css")
+def serve_style():
+    return FileResponse(os.path.join(BASE_DIR, "style.css"))
+
+
+@app.get("/app.js")
+def serve_app_js():
+    return FileResponse(os.path.join(BASE_DIR, "app.js"))
