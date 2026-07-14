@@ -1,5 +1,3 @@
-import os
-
 import pytest
 
 import ai
@@ -7,10 +5,13 @@ from ai import generate_report
 
 
 @pytest.fixture(autouse=True)
-def _reset_model():
+def _reset_model(monkeypatch):
+    # Reset the cached model before the test to prevent stale leakage.
     ai.reset_ai_model()
-    os.environ["GEMINI_API_KEY"] = "dummy-key-for-tests"
+    # Use monkeypatch so the env var is automatically restored after the test.
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-key-for-tests")
     yield
+    # Reset again after the test (existing behavior).
     ai.reset_ai_model()
 
 
