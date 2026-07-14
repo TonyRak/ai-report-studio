@@ -1,5 +1,6 @@
 import csv
 import glob
+import html
 import io
 import json
 import os
@@ -222,16 +223,32 @@ def export_report(report_id: str, format: str = "md"):
 
     content = report["content"]
 
-    if format == "md":
-        return Response(content=content, media_type="text/plain")
+    # File extension used in the Content-Disposition download filename. pdf is
+    # served as HTML (see below), so it uses the html extension.
+    ext = "md" if format == "md" else "html"
+    disposition = f'attachment; filename="report_{report_id}.{ext}"'
 
-    # html and pdf both render the markdown content to HTML. A real PDF would
-    # use weasyprint (or similar); for scaffolding, treat pdf like html.
+    if format == "md":
+        return Response(
+            content=content,
+            media_type="text/plain",
+            headers={"Content-Disposition": disposition},
+        )
+
+    # html and pdf both render the markdown content to HTML. NOTE: pdf is a
+    # scaffolding stub -- it returns HTML (so the frontend "Export PDF" button
+    # works) rather than a real PDF. A production implementation would render a
+    # true PDF here using weasyprint (or similar).
     try:
         import markdown
 
-        html = markdown.markdown(content)
+        rendered = markdown.markdown(content)
     except ImportError:
-        html = f"<pre>{content}</pre>"
+        # Escape the raw content to prevent HTML injection in the fallback.
+        rendered = f"<pre>{html.escape(content)}</pre>"
 
-    return Response(content=html, media_type="text/html")
+    return Response(
+        content=rendered,
+        media_type="text/html",
+        headers={"Content-Disposition": disposition},
+    )

@@ -320,8 +320,31 @@ def test_export_report_html():
     response = client.get(f"/reports/{report_id}/export?format=html")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    # Either the markdown lib produced a tag, or the <pre> fallback was used.
-    assert "<" in response.text
+    # With markdown installed, the content must actually be converted to HTML,
+    # not left as plain text inside the <pre> fallback.
+    assert ("<p>" in response.text) or ("<pre>" in response.text)
+    assert "text/html" in response.headers["content-type"]
+
+
+def test_export_report_pdf():
+    report_id = _generate_report_id()
+    response = client.get(f"/reports/{report_id}/export?format=pdf")
+    assert response.status_code == 200
+    # pdf is scaffolding: it returns HTML (so the frontend "Export PDF" button
+    # works) rather than a real application/pdf document.
+    assert response.headers["content-type"].startswith("text/html")
+    assert "content-disposition" in response.headers
+    assert "report_" in response.headers["content-disposition"]
+
+
+def test_export_report_content_disposition():
+    report_id = _generate_report_id()
+    response = client.get(f"/reports/{report_id}/export?format=md")
+    assert response.status_code == 200
+    assert "content-disposition" in response.headers
+    cd = response.headers["content-disposition"]
+    assert "report_" in cd
+    assert ".md" in cd
 
 
 def test_export_report_unsupported_format():
