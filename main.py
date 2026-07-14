@@ -10,12 +10,28 @@ from datetime import date
 import uuid
 
 from fastapi import FastAPI, File, HTTPException, Response, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from stats import compute_summary_stats
 from ai import generate_report as ai_generate_report
 
 app = FastAPI(title="AI Report Studio")
+
+# Allow the frontend to call the API whether it is served from this backend
+# (http://localhost:8000 / http://127.0.0.1:8000) or opened directly as a
+# file:// page. Local single-user dev tool, so localhost + the "null" (file://)
+# origin are permitted.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "null",
+    ],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 

@@ -412,3 +412,27 @@ def test_serve_index():
 def test_serve_static_assets():
     assert client.get("/app.js").status_code == 200
     assert client.get("/style.css").status_code == 200
+
+
+def test_cors_allows_file_origin_on_upload():
+    resp = client.post(
+        "/datasets",
+        files={"file": ("t.csv", b"name,sales\nAlice,100\nBob,200", "text/csv")},
+        headers={"Origin": "null"},
+    )
+    assert resp.status_code == 200
+    assert resp.headers.get("access-control-allow-origin") == "null"
+
+
+def test_cors_preflight_for_reports():
+    resp = client.options(
+        "/reports",
+        headers={
+            "Origin": "null",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.headers.get("access-control-allow-origin") == "null"
+    assert "POST" in (resp.headers.get("access-control-allow-methods") or "")

@@ -72,15 +72,14 @@ Start the backend server:
 uvicorn main:app --reload
 ```
 
-The backend serves the frontend same-origin, so you open the app at
+The backend serves the frontend, so the easiest way to open the app is at
 **`http://localhost:8000`** in your browser — the `main.py` app serves
-`index.html` at `/`, along with `style.css` and `app.js`. You no longer open
-`index.html` directly (a `file://` page would be blocked by the browser's CORS
-policy from fetching `http://localhost:8000`). The frontend JavaScript calls the
-API at `http://localhost:8000` via `fetch`; because the page is itself served
-from that same origin, no CORS configuration is needed. **The backend must be
-running** for the UI to work — uploads, template loading, and report generation
-will fail until the API is up on that port.
+`index.html` at `/`, along with `style.css` and `app.js`. You can also open
+`index.html` directly as a `file://` page; the API has CORS enabled for
+`localhost`, `127.0.0.1`, and `file://` origins, so either way works. The
+frontend JavaScript calls the API at `http://localhost:8000` via `fetch`.
+**The backend must be running** for the UI to work — uploads, template loading,
+and report generation will fail until the API is up on that port.
 
 ## Usage (web UI)
 
