@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from main import app
+from main import app, reports_store
 
 client = TestClient(app)
 
@@ -223,3 +223,87 @@ def test_generate_report_fills_placeholders():
     assert "{100}" not in content
     # nested placeholders like {sum_sales} must be resolved, not left raw
     assert "{sum_" not in content
+
+
+def test_generate_report_no_numeric_column():
+    csv_content = b"name,region\nAlice,North\nBob,South"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    dataset_id = upload.json()["id"]
+
+    response = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "weekly_digest"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    content = data["content"]
+    # Graceful handling of a dataset with no numeric column: the numeric
+    # column placeholder resolves to "(none)" (or leftover braces to "N/A").
+    assert ("(none)" in content) or ("N/A" in content)
+
+
+def test_generate_report_incident_template():
+    csv_content = b"name,sales\nAlice,100\nBob,200"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    dataset_id = upload.json()["id"]
+
+    response = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "incident_report"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    content = data["content"]
+    assert "Incident Report" in content
+    assert "deviation" in content.lower()
+
+
+def test_generate_report_missing_keys():
+    response = client.post("/reports", json={})
+    assert response.status_code == 400
+    assert "required" in response.json()["detail"]
+
+
+def test_generate_report_traversal_rejected():
+    csv_content = b"name,sales\nAlice,100\nBob,200"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    dataset_id = upload.json()["id"]
+
+    response = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "../etc/passwd"},
+    )
+    assert response.status_code == 400
+    assert "Invalid template name" in response.json()["detail"]
+
+
+def test_reports_store_populated():
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    dataset_id = upload.json()["id"]
+
+    response = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "weekly_digest"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    report_id = data["id"]
+    assert report_id in reports_store
+    assert reports_store[report_id]["content"] == data["content"]

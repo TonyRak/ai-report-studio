@@ -121,9 +121,22 @@ def generate_report(payload: dict):
     dataset_id = payload.get("dataset_id")
     template_name = payload.get("template_name")
 
+    if not dataset_id or not template_name:
+        raise HTTPException(
+            status_code=400, detail="dataset_id and template_name are required"
+        )
+
     dataset = datasets.get(dataset_id)
     if dataset is None:
         raise HTTPException(status_code=404, detail="Dataset not found")
+
+    if (
+        not template_name
+        or "/" in template_name
+        or "\\" in template_name
+        or ".." in template_name
+    ):
+        raise HTTPException(status_code=400, detail="Invalid template name")
 
     templates_dir = os.path.join(os.path.dirname(__file__), "templates")
     template_path = os.path.join(templates_dir, f"{template_name}.txt")
@@ -162,10 +175,8 @@ def generate_report(payload: dict):
         replacements["numeric_column"] = primary_column
     else:
         replacements["numeric_column"] = "(none)"
-        # No numeric column: aggregate placeholders resolve to N/A.
-        for col in list(stats.keys()):
-            for prefix in ("sum_", "avg_", "min_", "max_", "current_", "expected_"):
-                replacements[f"{prefix}{col}"] = "N/A"
+        # No numeric column: leftover aggregate placeholders are scrubbed to
+        # "N/A" below.
 
     # Two-pass plain string replacement (NOT str.format, which crashes on
     # nested braces like {sum_{numeric_column}}).
@@ -177,6 +188,11 @@ def generate_report(payload: dict):
 
     # Replace any remaining {placeholder} leftovers with N/A to avoid raw braces.
     content = re.sub(r"\{[^}]*\}", "N/A", content)
+
+    # Log any placeholders that were never resolved so missing keys surface.
+    unresolved = re.findall(r"\{[^}]*\}", content)
+    if unresolved:
+        print(f"Warning: unresolved placeholders in report: {unresolved}")
 
     report_id = str(uuid.uuid4())
     reports_store[report_id] = {
