@@ -151,3 +151,75 @@ def test_get_specific_template_content():
     assert weekly is not None
     assert "Weekly Digest Report" in weekly["content"]
     assert "{total_records}" in weekly["content"]
+
+
+def test_generate_report():
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    dataset_id = upload.json()["id"]
+
+    response = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "weekly_digest"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert "id" in data
+    assert "content" in data
+    assert "Weekly Digest Report" in data["content"]
+    assert any(
+        v in data["content"] for v in ("100", "200", "150")
+    )
+
+
+def test_generate_report_invalid_dataset():
+    response = client.post(
+        "/reports",
+        json={"dataset_id": "x", "template_name": "weekly_digest"},
+    )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Dataset not found"}
+
+
+def test_generate_report_invalid_template():
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    dataset_id = upload.json()["id"]
+
+    response = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "nope"},
+    )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Template 'nope' not found"}
+
+
+def test_generate_report_fills_placeholders():
+    csv_content = b"name,sales\nAlice,100\nBob,200"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    dataset_id = upload.json()["id"]
+
+    response = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "executive_summary"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    content = data["content"]
+    assert "Executive Summary" in content
+    # "100" must not remain as a leftover placeholder like "{100}"
+    assert "{100}" not in content
+    # nested placeholders like {sum_sales} must be resolved, not left raw
+    assert "{sum_" not in content

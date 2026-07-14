@@ -3,13 +3,19 @@ import glob
 import io
 import json
 import os
+import re
+from datetime import date
+
 import uuid
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 
+from stats import compute_summary_stats
+
 app = FastAPI(title="AI Report Studio")
 
 datasets = {}
+reports_store = {}
 
 
 @app.get("/health")
@@ -108,3 +114,80 @@ def get_templates():
 
     results.sort(key=lambda t: t["name"])
     return {"templates": results}
+
+
+@app.post("/reports")
+def generate_report(payload: dict):
+    dataset_id = payload.get("dataset_id")
+    template_name = payload.get("template_name")
+
+    dataset = datasets.get(dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+
+    templates_dir = os.path.join(os.path.dirname(__file__), "templates")
+    template_path = os.path.join(templates_dir, f"{template_name}.txt")
+    if not os.path.isfile(template_path):
+        raise HTTPException(
+            status_code=404, detail=f"Template '{template_name}' not found"
+        )
+
+    with open(template_path, "r", encoding="utf-8") as fh:
+        template_text = fh.read()
+
+    rows = dataset["rows"]
+    stats = compute_summary_stats(rows)
+
+    # Primary numeric column = first key in stats (or None if empty).
+    primary_column = next(iter(stats), None)
+
+    # Build replacements for every numeric column's aggregate placeholders.
+    replacements = {}
+    for col, col_stats in stats.items():
+        replacements[f"sum_{col}"] = str(col_stats["sum"])
+        replacements[f"avg_{col}"] = str(round(col_stats["mean"], 2))
+        replacements[f"min_{col}"] = str(col_stats["min"])
+        replacements[f"max_{col}"] = str(col_stats["max"])
+        replacements[f"current_{col}"] = str(round(col_stats["mean"], 2))
+        replacements[f"expected_{col}"] = str(round(col_stats["mean"], 2))
+
+    # Base replacements.
+    replacements["date"] = str(date.today())
+    replacements["total_records"] = str(len(rows))
+    replacements["filename"] = dataset["filename"]
+    replacements["deviation_percentage"] = "0"
+    replacements["severity_level"] = "Low"
+
+    if primary_column is not None:
+        replacements["numeric_column"] = primary_column
+    else:
+        replacements["numeric_column"] = "(none)"
+        # No numeric column: aggregate placeholders resolve to N/A.
+        for col in list(stats.keys()):
+            for prefix in ("sum_", "avg_", "min_", "max_", "current_", "expected_"):
+                replacements[f"{prefix}{col}"] = "N/A"
+
+    # Two-pass plain string replacement (NOT str.format, which crashes on
+    # nested braces like {sum_{numeric_column}}).
+    content = template_text.replace("{numeric_column}", replacements["numeric_column"])
+    for key, value in replacements.items():
+        if key == "numeric_column":
+            continue
+        content = content.replace(f"{{{key}}}", value)
+
+    # Replace any remaining {placeholder} leftovers with N/A to avoid raw braces.
+    content = re.sub(r"\{[^}]*\}", "N/A", content)
+
+    report_id = str(uuid.uuid4())
+    reports_store[report_id] = {
+        "dataset_id": dataset_id,
+        "template_name": template_name,
+        "content": content,
+    }
+
+    return {
+        "id": report_id,
+        "dataset_id": dataset_id,
+        "template_name": template_name,
+        "content": content,
+    }
