@@ -45,6 +45,10 @@ async def upload_dataset(file: UploadFile = File(...)):
             raise HTTPException(
                 status_code=400, detail="JSON must be an array of objects"
             )
+        if not all(isinstance(item, dict) for item in data):
+            raise HTTPException(
+                status_code=400, detail="JSON must be an array of objects"
+            )
         if not data:
             rows = []
             columns = []
