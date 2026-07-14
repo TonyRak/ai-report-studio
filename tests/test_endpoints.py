@@ -38,3 +38,67 @@ def test_upload_invalid_file_type():
     )
     assert response.status_code == 400
     assert response.json() == {"detail": "Only CSV and JSON files are supported"}
+
+
+def test_upload_uppercase_extension():
+    csv_content = b"name,value\nAlice,100\nBob,200"
+    response = client.post(
+        "/datasets",
+        files={"file": ("TEST.CSV", csv_content, "text/csv")},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["columns"] == ["name", "value"]
+    assert data["row_count"] == 2
+    assert data["filename"] == "TEST.CSV"
+
+
+def test_upload_malformed_csv():
+    # A single field larger than csv's field-size limit triggers csv.Error,
+    # exercising the safe 400 path (csv.DictReader is otherwise lenient).
+    response = client.post(
+        "/datasets",
+        files={"file": ("data.csv", b"a\n" + b"x" * 140000, "text/csv")},
+    )
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Failed to parse CSV file"}
+
+
+def test_upload_malformed_json():
+    response = client.post(
+        "/datasets",
+        files={"file": ("data.json", b"{not valid json", "application/json")},
+    )
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Failed to parse JSON file"}
+
+
+def test_upload_json_object_not_array():
+    response = client.post(
+        "/datasets",
+        files={"file": ("data.json", b'{"a":1}', "application/json")},
+    )
+    assert response.status_code == 400
+    assert response.json() == {"detail": "JSON must be an array of objects"}
+
+
+def test_upload_too_large():
+    payload = b"x" * (10 * 1024 * 1024 + 1)
+    response = client.post(
+        "/datasets",
+        files={"file": ("big.csv", payload, "text/csv")},
+    )
+    assert response.status_code == 413
+    assert response.json() == {"detail": "File too large (max 10 MB)"}
+
+
+def test_json_columns_union():
+    json_content = b'[{"a":1,"b":2},{"a":3,"c":4}]'
+    response = client.post(
+        "/datasets",
+        files={"file": ("data.json", json_content, "application/json")},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["columns"] == ["a", "b", "c"]
+    assert data["row_count"] == 2

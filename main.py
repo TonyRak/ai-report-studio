@@ -17,29 +17,36 @@ def health_check():
 
 @app.post("/datasets")
 async def upload_dataset(file: UploadFile = File(...)):
-    if not file.filename.endswith((".csv", ".json")):
+    if not file.filename.lower().endswith((".csv", ".json")):
         raise HTTPException(
             status_code=400, detail="Only CSV and JSON files are supported"
         )
 
     content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(
+            status_code=413, detail="File too large (max 10 MB)"
+        )
 
-    if file.filename.endswith(".csv"):
+    text = content.decode("utf-8")
+
+    if file.filename.lower().endswith(".csv"):
         try:
-            text = content.decode("utf-8")
             reader = csv.DictReader(io.StringIO(text))
             rows = [dict(row) for row in reader]
             columns = list(reader.fieldnames or [])
         except (UnicodeDecodeError, csv.Error) as exc:
+            print(f"Failed to parse CSV file: {exc}")
             raise HTTPException(
-                status_code=400, detail=f"Failed to parse CSV file: {exc}"
+                status_code=400, detail="Failed to parse CSV file"
             )
     else:  # .json
         try:
-            data = json.loads(content.decode("utf-8"))
+            data = json.loads(text)
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            print(f"Failed to parse JSON file: {exc}")
             raise HTTPException(
-                status_code=400, detail=f"Failed to parse JSON file: {exc}"
+                status_code=400, detail="Failed to parse JSON file"
             )
         if not isinstance(data, list):
             raise HTTPException(
@@ -54,7 +61,7 @@ async def upload_dataset(file: UploadFile = File(...)):
             columns = []
         else:
             rows = data
-            columns = list(data[0].keys())
+            columns = sorted({k for row in rows for k in row.keys()})
 
     file_id = str(uuid.uuid4())
     datasets[file_id] = {
