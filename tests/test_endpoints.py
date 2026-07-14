@@ -289,6 +289,54 @@ def test_generate_report_traversal_rejected():
     assert "Invalid template name" in response.json()["detail"]
 
 
+def _generate_report_id():
+    """Upload a CSV and generate a weekly_digest report, returning its id."""
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    dataset_id = upload.json()["id"]
+
+    response = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "weekly_digest"},
+    )
+    assert response.status_code == 200
+    return response.json()["id"]
+
+
+def test_export_report_markdown():
+    report_id = _generate_report_id()
+    response = client.get(f"/reports/{report_id}/export?format=md")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain")
+    assert "Weekly Digest Report" in response.text
+
+
+def test_export_report_html():
+    report_id = _generate_report_id()
+    response = client.get(f"/reports/{report_id}/export?format=html")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    # Either the markdown lib produced a tag, or the <pre> fallback was used.
+    assert "<" in response.text
+
+
+def test_export_report_unsupported_format():
+    report_id = _generate_report_id()
+    response = client.get(f"/reports/{report_id}/export?format=txt")
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Unsupported format: txt"}
+
+
+def test_export_report_not_found():
+    response = client.get("/reports/doesnotexist/export")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Report not found"}
+
+
 def test_reports_store_populated():
     csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
     upload = client.post(

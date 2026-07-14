@@ -8,7 +8,7 @@ from datetime import date
 
 import uuid
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Response, UploadFile
 
 from stats import compute_summary_stats
 
@@ -207,3 +207,31 @@ def generate_report(payload: dict):
         "template_name": template_name,
         "content": content,
     }
+
+
+@app.get("/reports/{report_id}/export")
+def export_report(report_id: str, format: str = "md"):
+    report = reports_store.get(report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    if format not in ("md", "html", "pdf"):
+        raise HTTPException(
+            status_code=400, detail=f"Unsupported format: {format}"
+        )
+
+    content = report["content"]
+
+    if format == "md":
+        return Response(content=content, media_type="text/plain")
+
+    # html and pdf both render the markdown content to HTML. A real PDF would
+    # use weasyprint (or similar); for scaffolding, treat pdf like html.
+    try:
+        import markdown
+
+        html = markdown.markdown(content)
+    except ImportError:
+        html = f"<pre>{content}</pre>"
+
+    return Response(content=html, media_type="text/html")
