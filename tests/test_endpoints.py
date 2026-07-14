@@ -102,3 +102,28 @@ def test_json_columns_union():
     data = response.json()
     assert data["columns"] == ["a", "b", "c"]
     assert data["row_count"] == 2
+
+
+def test_get_dataset_by_id():
+    csv_content = b"name,value\nAlice,100\nBob,200\nCharlie,300"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    assert upload.status_code == 200
+    file_id = upload.json()["id"]
+
+    response = client.get(f"/datasets/{file_id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["id"] == file_id
+    assert data["filename"] == "data.csv"
+    assert data["columns"] == ["name", "value"]
+    assert len(data["rows"]) == 3
+    assert data["rows"][0]["name"] == "Alice"
+
+
+def test_get_nonexistent_dataset():
+    response = client.get("/datasets/nonexistent-id")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Dataset not found"}

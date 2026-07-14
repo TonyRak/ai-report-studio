@@ -77,3 +77,16 @@ async def upload_dataset(file: UploadFile = File(...)):
         "columns": columns,
         "row_count": len(rows),
     }
+
+
+@app.get("/datasets/{file_id}")
+def get_dataset(file_id: str):
+    dataset = datasets.get(file_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+    return {
+        "id": file_id,
+        "filename": dataset["filename"],
+        "columns": dataset["columns"],
+        "rows": dataset["rows"],
+    }
