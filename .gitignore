@@ -27,3 +27,6 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# Brainstorm session artifacts (visual companion mockups)
+.superpowers/
