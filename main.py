@@ -352,3 +352,8 @@ def serve_style():
 @app.get("/app.js")
 def serve_app_js():
     return FileResponse(os.path.join(BASE_DIR, "app.js"))
+
+
+@app.get("/marked.min.js")
+def serve_marked():
+    return FileResponse(os.path.join(BASE_DIR, "marked.min.js"))
