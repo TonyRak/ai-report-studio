@@ -1,11 +1,12 @@
 :root {
-  --bg: #f5f7fa;
+  --bg: #f6f5fb;
   --card-bg: #ffffff;
-  --border: #e1e6ec;
-  --text: #1f2933;
-  --muted: #647285;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
+  --border: #ece7f6;
+  --text: #1f2330;
+  --muted: #6b7280;
+  --accent-1: #6366f1;
+  --accent-2: #a855f7;
+  --accent-grad: linear-gradient(135deg, #6366f1, #a855f7);
   --error-bg: #fdecea;
   --error-text: #b71c1c;
   --success-bg: #eafaf1;
@@ -18,8 +19,7 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
-    Arial, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -27,38 +27,55 @@ body {
 
 .app-header {
   text-align: center;
-  padding: 2rem 1rem 1rem;
+  padding: 2.2rem 1rem 1.4rem;
+  background: var(--accent-grad);
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(124, 58, 237, 0.18);
 }
 
 .app-header h1 {
   margin: 0;
-  font-size: 1.8rem;
-  color: var(--accent);
+  font-size: 1.9rem;
+  letter-spacing: 0.2px;
 }
 
 .subtitle {
-  margin: 0.25rem 0 0;
-  color: var(--muted);
+  margin: 0.35rem 0 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.95rem;
 }
 
 .container {
   max-width: 760px;
-  margin: 0 auto;
+  margin: 1.5rem auto;
   padding: 0 1rem 3rem;
 }
 
 .card {
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1.25rem 1.5rem;
-  margin-bottom: 1.25rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  border-radius: 14px;
+  padding: 1.4rem 1.6rem;
+  margin-bottom: 1.4rem;
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.08);
 }
 
 .card h2 {
   margin-top: 0;
   font-size: 1.15rem;
+  color: #4c1d95;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card h2::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-grad);
+  display: inline-block;
 }
 
 .upload-row,
@@ -72,43 +89,49 @@ body {
 
 input[type="file"] {
   flex: 1 1 240px;
-  padding: 0.45rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #fff;
+  padding: 0.5rem;
+  border: 1px dashed #c4b5fd;
+  border-radius: 10px;
+  background: #faf8ff;
+  font-size: 0.9rem;
 }
 
 select {
   flex: 1 1 240px;
-  padding: 0.5rem;
+  padding: 0.55rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 10px;
   background: #fff;
   font-size: 0.95rem;
 }
 
 button {
-  padding: 0.55rem 1.1rem;
+  padding: 0.6rem 1.3rem;
   border: none;
-  border-radius: 6px;
-  background: var(--accent);
+  border-radius: 999px;
+  background: var(--accent-grad);
   color: #fff;
   font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: 0 3px 10px rgba(124, 58, 237, 0.25);
 }
 
 button:hover {
-  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.32);
 }
 
 button:disabled {
-  background: #9db4e6;
+  background: #c9c3e6;
+  box-shadow: none;
   cursor: not-allowed;
+  transform: none;
 }
 
 .status {
-  margin-top: 0.75rem;
+  margin-top: 0.8rem;
   min-height: 1.2rem;
   font-size: 0.9rem;
 }
@@ -117,28 +140,111 @@ button:disabled {
   color: var(--error-text);
   background: var(--error-bg);
   padding: 0.5rem 0.75rem;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .status.success {
   color: var(--success-text);
   background: var(--success-bg);
   padding: 0.5rem 0.75rem;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .report-content {
   margin-top: 1rem;
-  padding: 1rem 1.25rem;
-  background: #fbfcfe;
+  padding: 1.2rem 1.4rem;
+  background: #fff;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  white-space: pre-wrap;
+  border-radius: 12px;
   word-wrap: break-word;
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-  font-size: 0.9rem;
 }
 
 .hidden {
   display: none;
+}
+
+/* Document styling — shared with exported files.
+   Keep in sync with EXPORT_DOC_CSS in main.py. */
+.doc {
+  max-width: 100%;
+  color: #334155;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.doc h1 {
+  color: #4c1d95;
+  font-size: 24px;
+  margin: 0 0 6px;
+}
+
+.doc h2 {
+  color: #5b21b6;
+  font-size: 19px;
+  margin: 24px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #ede9fe;
+}
+
+.doc h3 {
+  color: #5b21b6;
+  font-size: 16px;
+  margin: 18px 0 6px;
+}
+
+.doc p {
+  margin: 10px 0;
+}
+
+.doc strong {
+  color: #4c1d95;
+}
+
+.doc ul,
+.doc ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+
+.doc li {
+  margin: 4px 0;
+}
+
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.doc th {
+  background: #f5f3ff;
+  color: #5b21b6;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid #ede9fe;
+}
+
+.doc td {
+  padding: 8px 10px;
+  border: 1px solid #ede9fe;
+}
+
+.doc code {
+  background: #f5f3ff;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.doc blockquote {
+  margin: 12px 0;
+  padding: 8px 14px;
+  border-left: 4px solid #c4b5fd;
+  color: #64748b;
+  background: #faf5ff;
+}
+
+.doc a {
+  color: #7c3aed;
 }
