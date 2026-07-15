@@ -22,6 +22,26 @@ app = FastAPI(title="AI Report Studio")
 MAX_UPLOAD_MB = 50
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 
+# Document CSS embedded into HTML/PDF exports so downloaded files are styled
+# with no external dependencies. Keep in sync with the `.doc` block in style.css.
+EXPORT_DOC_CSS = """
+.doc{max-width:720px;margin:0 auto;color:#334155;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.7}
+.doc h1{color:#4c1d95;font-size:24px;margin:0 0 6px}
+.doc h2{color:#5b21b6;font-size:19px;margin:24px 0 8px;padding-bottom:4px;border-bottom:2px solid #ede9fe}
+.doc h3{color:#5b21b6;font-size:16px;margin:18px 0 6px}
+.doc p{margin:10px 0}
+.doc strong{color:#4c1d95}
+.doc ul,.doc ol{margin:8px 0;padding-left:22px}
+.doc li{margin:4px 0}
+.doc table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+.doc th{background:#f5f3ff;color:#5b21b6;text-align:left;padding:8px 10px;border:1px solid #ede9fe}
+.doc td{padding:8px 10px;border:1px solid #ede9fe}
+.doc code{background:#f5f3ff;padding:1px 5px;border-radius:4px;font-size:.9em}
+.doc blockquote{margin:12px 0;padding:8px 14px;border-left:4px solid #c4b5fd;color:#64748b;background:#faf5ff}
+.doc a{color:#7c3aed}
+body{background:#fff;margin:0;padding:24px}
+"""
+
 # Allow the frontend to call the API whether it is served from this backend
 # (http://localhost:8000 / http://127.0.0.1:8000) or opened directly as a
 # file:// page. Local single-user dev tool, so localhost + the "null" (file://)
@@ -304,8 +324,16 @@ def export_report(report_id: str, format: str = "md"):
         # Escape the raw content to prevent HTML injection in the fallback.
         rendered = f"<pre>{html.escape(content)}</pre>"
 
+    html_doc = (
+        '<!DOCTYPE html><html lang="en"><head>'
+        '<meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
+        '<title>AI Report Studio</title>'
+        f"<style>{EXPORT_DOC_CSS}</style></head>"
+        f'<body><div class="doc">{rendered}</div></body></html>'
+    )
     return Response(
-        content=rendered,
+        content=html_doc,
         media_type="text/html",
         headers={"Content-Disposition": disposition},
     )

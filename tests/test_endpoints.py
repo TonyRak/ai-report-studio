@@ -436,3 +436,63 @@ def test_cors_preflight_for_reports():
     assert resp.status_code == 200
     assert resp.headers.get("access-control-allow-origin") == "null"
     assert "POST" in (resp.headers.get("access-control-allow-methods") or "")
+
+
+def test_export_html_includes_document_styles():
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    dataset_id = upload.json()["id"]
+    report = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "weekly_digest"},
+    )
+    report_id = report.json()["id"]
+
+    response = client.get(f"/reports/{report_id}/export?format=html")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    body = response.text
+    assert 'class="doc"' in body
+    assert ".doc" in body
+    assert "Weekly Digest" in body
+
+
+def test_export_pdf_is_styled_html():
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    dataset_id = upload.json()["id"]
+    report = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "weekly_digest"},
+    )
+    report_id = report.json()["id"]
+
+    response = client.get(f"/reports/{report_id}/export?format=pdf")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert 'class="doc"' in response.text
+
+
+def test_export_md_stays_plain_text():
+    csv_content = b"name,sales\nAlice,100\nBob,200\nCharlie,150"
+    upload = client.post(
+        "/datasets",
+        files={"file": ("data.csv", csv_content, "text/csv")},
+    )
+    dataset_id = upload.json()["id"]
+    report = client.post(
+        "/reports",
+        json={"dataset_id": dataset_id, "template_name": "weekly_digest"},
+    )
+    report_id = report.json()["id"]
+
+    response = client.get(f"/reports/{report_id}/export?format=md")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain")
+    assert "<html" not in response.text
