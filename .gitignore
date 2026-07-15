@@ -30,3 +30,6 @@ Thumbs.db
 
 # Brainstorm session artifacts (visual companion mockups)
 .superpowers/
+
+# Local run logs
+uvicorn_check.log

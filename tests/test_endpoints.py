@@ -85,13 +85,13 @@ def test_upload_json_object_not_array():
 
 
 def test_upload_too_large():
-    payload = b"x" * (10 * 1024 * 1024 + 1)
+    payload = b"x" * (50 * 1024 * 1024 + 1)
     response = client.post(
         "/datasets",
         files={"file": ("big.csv", payload, "text/csv")},
     )
     assert response.status_code == 413
-    assert response.json() == {"detail": "File too large (max 10 MB)"}
+    assert response.json() == {"detail": "File too large (max 50 MB)"}
 
 
 def test_json_columns_union():

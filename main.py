@@ -18,6 +18,10 @@ from ai import generate_report as ai_generate_report
 
 app = FastAPI(title="AI Report Studio")
 
+# Maximum size (in bytes) accepted by the /datasets upload endpoint.
+MAX_UPLOAD_MB = 50
+MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+
 # Allow the frontend to call the API whether it is served from this backend
 # (http://localhost:8000 / http://127.0.0.1:8000) or opened directly as a
 # file:// page. Local single-user dev tool, so localhost + the "null" (file://)
@@ -52,9 +56,9 @@ async def upload_dataset(file: UploadFile = File(...)):
         )
 
     content = await file.read()
-    if len(content) > 10 * 1024 * 1024:
+    if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(
-            status_code=413, detail="File too large (max 10 MB)"
+            status_code=413, detail=f"File too large (max {MAX_UPLOAD_MB} MB)"
         )
 
     text = content.decode("utf-8")
