@@ -165,7 +165,14 @@
 
         const report = await response.json();
         this.reportId = report.id;
-        this.reportContent.textContent = report.content || "";
+        const raw = report.content || "";
+        if (window.marked && typeof window.marked.parse === "function") {
+          this.reportContent.innerHTML =
+            '<div class="doc">' + window.marked.parse(raw) + "</div>";
+        } else {
+          // Fallback: keep the previous plain-text behavior if marked is missing.
+          this.reportContent.textContent = raw;
+        }
         this._setStatus(this.reportStatus, "Report ready. Use the buttons below to export.", "success");
         this._show(this.reportSection);
       } catch (err) {
